@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Code Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: #faf9f6;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    .left {
+      width: 400px;
+      min-width: 400px;
+      background: #faf9f6;
+      border-right: 1px solid #d8d3c8;
+      padding: 48px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      overflow-y: auto;
+    }
+
+    .right {
+      flex: 1;
+      background: #f0ede6;
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* ── Masthead ── */
+    .masthead-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .vol, .date-str {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #8a8070;
+      letter-spacing: 2px;
+    }
+    .mdash { color: #c5bfb0; font-size: 10px; }
+
+    h1.title {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900;
+      font-size: 64px;
+      line-height: 0.88;
+      color: #1a1a2e;
+      letter-spacing: -2px;
+      margin-bottom: 20px;
+    }
+    .rule {
+      height: 1px;
+      background: #1a1a2e;
+      margin-bottom: 12px;
+    }
+    .tagline {
+      font-size: 11px;
+      color: #8a8070;
+      letter-spacing: 0.5px;
+      line-height: 1.6;
+    }
+
+    /* ── Tabs ── */
+    .tab-row {
+      display: flex;
+      gap: 1px;
+      background: #d8d3c8;
+      border: 1px solid #d8d3c8;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 8px;
+      background: #f0ede6;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .tab-btn:hover { opacity: 0.85; }
+    .tab-btn.active { background: #1a1a2e; }
+    .tab-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      color: #8a8070;
+      letter-spacing: 1px;
+    }
+    .tab-btn.active .tab-num { color: #9090b0; }
+    .tab-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 500;
+      font-size: 13px;
+      color: #1a1a2e;
+    }
+    .tab-btn.active .tab-label { color: #faf9f6; }
+    .tab-sub {
+      font-size: 9px;
+      color: #8a8070;
+      letter-spacing: 0.5px;
+    }
+    .tab-btn.active .tab-sub { color: #6060a0; }
+
+    /* ── Forms ── */
+    .form-panel { display: none; flex-direction: column; gap: 16px; }
+    .form-panel.active {
+      display: flex;
+      animation: fi 0.3s ease;
+    }
+    @keyframes fi {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #8a8070;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .url-wrap { position: relative; }
+    .url-scheme {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: #b0a898;
+      pointer-events: none;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 11px 14px;
+      background: #f0ede6;
+      border: 1px solid #d8d3c8;
+      border-radius: 4px;
+      color: #1a1a2e;
+      font-size: 14px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #1a1a2e;
+    }
+    input::placeholder, textarea::placeholder {
+      color: #b0a898;
+      font-style: italic;
+    }
+    input#url-input { padding-left: 68px; }
+    textarea { resize: vertical; line-height: 1.6; }
+    .contact-grid { display: flex; flex-direction: column; gap: 14px; }
+    .note {
+      font-size: 11px;
+      color: #8a8070;
+      line-height: 1.6;
+      font-style: italic;
+      border-left: 2px solid #d8d3c8;
+      padding-left: 10px;
+    }
+
+    /* ── Right panel ── */
+    .output-label {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .output-label-text {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #8a8070;
+      letter-spacing: 3px;
+      flex-shrink: 0;
+    }
+    .output-rule { flex: 1; height: 1px; background: #d8d3c8; }
+
+    .qr-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .empty-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: 180px;
+      height: 180px;
+      padding: 12px;
+      background: #faf9f6;
+      border: 1px solid #d8d3c8;
+    }
+    .empty-cell { border-radius: 1px; }
+    .empty-text {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: #b0a898;
+      text-align: center;
+      line-height: 1.8;
+      letter-spacing: 0.3px;
+    }
+
+    /* QR result */
+    .qr-container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      width: 100%;
+      max-width: 320px;
+      animation: fi 0.35s ease;
+    }
+    .qr-container.visible { display: flex; }
+
+    .qr-paper {
+      position: relative;
+      padding: 20px;
+      background: #faf9f6;
+      border: 1px solid #d8d3c8;
+      box-shadow: 4px 4px 0 #d8d3c8;
+    }
+    .corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+    }
+    .corner.tl { top: 8px; left: 8px;  border-top: 2px solid #1a1a2e; border-left:  2px solid #1a1a2e; }
+    .corner.tr { top: 8px; right: 8px; border-top: 2px solid #1a1a2e; border-right: 2px solid #1a1a2e; }
+    .corner.bl { bottom: 8px; left: 8px;  border-bottom: 2px solid #1a1a2e; border-left:  2px solid #1a1a2e; }
+    .corner.br { bottom: 8px; right: 8px; border-bottom: 2px solid #1a1a2e; border-right: 2px solid #1a1a2e; }
+
+    #qr-canvas-wrap { line-height: 0; }
+    #qr-canvas-wrap canvas,
+    #qr-canvas-wrap img { display: block; }
+
+    .data-preview {
+      width: 100%;
+      padding: 10px 14px;
+      background: #faf9f6;
+      border: 1px solid #d8d3c8;
+      border-radius: 4px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .data-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      color: #b0a898;
+      letter-spacing: 1.5px;
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+    .data-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: #4a4438;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .btn-row { display: flex; gap: 8px; width: 100%; }
+    .btn-primary {
+      flex: 1;
+      padding: 13px;
+      background: #1a1a2e;
+      color: #faf9f6;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-ghost {
+      padding: 13px 20px;
+      background: transparent;
+      color: #1a1a2e;
+      border: 1px solid #d8d3c8;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: 'IBM Plex Mono', monospace;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover, .btn-ghost:hover { opacity: 0.8; }
+    .btn-primary:active, .btn-ghost:active { transform: scale(0.98); }
+
+    /* ── Footer ── */
+    .footer { display: flex; flex-direction: column; gap: 10px; }
+    .footer-rule { height: 1px; background: #d8d3c8; }
+    .footer-text {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #b0a898;
+      letter-spacing: 1px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 700px) {
+      .layout { flex-direction: column; }
+      .left {
+        width: 100%;
+        min-width: unset;
+        border-right: none;
+        border-bottom: 1px solid #d8d3c8;
+        padding: 32px 24px;
+      }
+      .right { padding: 32px 24px; }
+      h1.title { font-size: 48px; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="masthead">
+      <div class="masthead-top">
+        <span class="vol">VOL. I</span>
+        <span class="mdash">—</span>
+        <span class="date-str" id="today"></span>
+      </div>
+      <h1 class="title">QR<br>CODE<br>GEN.</h1>
+      <div class="rule"></div>
+      <p class="tagline">스캔하면 바로 이동 · vCard 지원 · 즉시 다운로드</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-row">
+      <button class="tab-btn active" data-tab="url" onclick="switchTab('url')">
+        <span class="tab-num">01</span>
+        <span class="tab-label">URL</span>
+        <span class="tab-sub">웹 주소</span>
+      </button>
+      <button class="tab-btn" data-tab="text" onclick="switchTab('text')">
+        <span class="tab-num">02</span>
+        <span class="tab-label">TXT</span>
+        <span class="tab-sub">텍스트</span>
+      </button>
+      <button class="tab-btn" data-tab="contact" onclick="switchTab('contact')">
+        <span class="tab-num">03</span>
+        <span class="tab-label">VCF</span>
+        <span class="tab-sub">연락처</span>
+      </button>
+    </div>
+
+    <!-- URL Form -->
+    <div class="form-panel active" id="form-url">
+      <div class="field-group">
+        <label class="field-label">주소 입력</label>
+        <div class="url-wrap">
+          <span class="url-scheme">https://</span>
+          <input id="url-input" type="text" placeholder="example.com" oninput="onInput()"/>
+        </div>
+      </div>
+      <p class="note">※ QR 스캔 시 입력한 URL로 직접 이동합니다.</p>
+    </div>
+
+    <!-- Text Form -->
+    <div class="form-panel" id="form-text">
+      <div class="field-group">
+        <label class="field-label">내용 입력</label>
+        <textarea id="text-input" rows="5" placeholder="QR 코드에 담을 텍스트를 입력하세요..." oninput="onInput()"></textarea>
+      </div>
+    </div>
+
+    <!-- Contact Form -->
+    <div class="form-panel" id="form-contact">
+      <div class="contact-grid">
+        <div class="field-group">
+          <label class="field-label">이름 *</label>
+          <input id="c-name" type="text" placeholder="홍길동" oninput="onInput()"/>
+        </div>
+        <div class="field-group">
+          <label class="field-label">회사 / 조직</label>
+          <input id="c-org" type="text" placeholder="회사명" oninput="onInput()"/>
+        </div>
+        <div class="field-group">
+          <label class="field-label">전화번호 *</label>
+          <input id="c-phone" type="text" placeholder="+82 10-0000-0000" oninput="onInput()"/>
+        </div>
+        <div class="field-group">
+          <label class="field-label">이메일 *</label>
+          <input id="c-email" type="text" placeholder="email@example.com" oninput="onInput()"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="output-label">
+      <span class="output-label-text">OUTPUT</span>
+      <div class="output-rule"></div>
+    </div>
+
+    <div class="qr-area">
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-grid" id="empty-grid"></div>
+        <p class="empty-text">정보를 입력하면<br>QR 코드가 표시됩니다</p>
+      </div>
+
+      <!-- QR result -->
+      <div class="qr-container" id="qr-container">
+        <div class="qr-paper">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div id="qr-canvas-wrap"></div>
+        </div>
+
+        <div class="data-preview">
+          <span class="data-label">DATA</span>
+          <span class="data-value" id="data-value"></span>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-download" onclick="downloadQR()">PNG 다운로드</button>
+          <button class="btn-ghost" id="btn-copy" onclick="copyData()">복사</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="footer">
+      <div class="footer-rule"></div>
+      <p class="footer-text">QR Code Generator · <span id="year"></span></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Init ──────────────────────────────────────────────────────────────────
+  document.getElementById('today').textContent =
+    new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Empty grid decoration
+  const grid = document.getElementById('empty-grid');
+  const corners = [0,7,8,15,16,23,24,31,32,39,40,47,48,55,56,63];
+  for (let i = 0; i < 64; i++) {
+    const d = document.createElement('div');
+    d.className = 'empty-cell';
+    const isCorner = corners.includes(i);
+    d.style.opacity  = isCorner ? '0.45' : (Math.random() > 0.6 ? '0.13' : '0.04');
+    d.style.background = Math.random() > 0.6 ? '#1a1a2e' : '#c5bfb0';
+    grid.appendChild(d);
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let currentTab = 'url';
+  let currentData = '';
+  let qrInstance = null;
+  let debounceTimer = null;
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    document.querySelectorAll('.form-panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'form-' + tab);
+    });
+    clearQR();
+    onInput();
+  }
+
+  // ── Build QR data string ───────────────────────────────────────────────────
+  function buildData() {
+    if (currentTab === 'url') {
+      let url = document.getElementById('url-input').value.trim();
+      if (!url) return '';
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      return url;
+    }
+    if (currentTab === 'text') {
+      return document.getElementById('text-input').value.trim();
+    }
+    if (currentTab === 'contact') {
+      const name  = document.getElementById('c-name').value.trim();
+      const org   = document.getElementById('c-org').value.trim();
+      const phone = document.getElementById('c-phone').value.trim();
+      const email = document.getElementById('c-email').value.trim();
+      if (!name && !phone && !email) return '';
+      return [
+        'BEGIN:VCARD', 'VERSION:3.0',
+        name  ? 'FN:'    + name  : '',
+        org   ? 'ORG:'   + org   : '',
+        phone ? 'TEL:'   + phone : '',
+        email ? 'EMAIL:' + email : '',
+        'END:VCARD'
+      ].filter(Boolean).join('\n');
+    }
+    return '';
+  }
+
+  // ── Input handler (debounced) ──────────────────────────────────────────────
+  function onInput() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(render, 400);
+  }
+
+  // ── Render QR ─────────────────────────────────────────────────────────────
+  function render() {
+    const data = buildData();
+    if (!data) { clearQR(); return; }
+    currentData = data;
+
+    const wrap = document.getElementById('qr-canvas-wrap');
+    wrap.innerHTML = '';
+
+    qrInstance = new QRCode(wrap, {
+      text: data,
+      width: 260,
+      height: 260,
+      colorDark: '#1a1a2e',
+      colorLight: '#faf9f6',
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+
+    // Show result, hide empty
+    document.getElementById('empty-state').style.display = 'none';
+    const container = document.getElementById('qr-container');
+    container.classList.add('visible');
+
+    // Data preview
+    const preview = document.getElementById('data-value');
+    preview.textContent = data.length > 45 ? data.slice(0, 45) + '…' : data;
+  }
+
+  function clearQR() {
+    currentData = '';
+    document.getElementById('qr-canvas-wrap').innerHTML = '';
+    document.getElementById('qr-container').classList.remove('visible');
+    document.getElementById('empty-state').style.display = 'flex';
+  }
+
+  // ── Download ───────────────────────────────────────────────────────────────
+  function downloadQR() {
+    const wrap = document.getElementById('qr-canvas-wrap');
+    const canvas = wrap.querySelector('canvas');
+    if (!canvas) return;
+
+    canvas.toBlob(function(blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'qrcode.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const btn = document.getElementById('btn-download');
+      btn.textContent = '✓ 저장됨';
+      setTimeout(() => btn.textContent = 'PNG 다운로드', 2000);
+    }, 'image/png');
+  }
+
+  // ── Copy data ──────────────────────────────────────────────────────────────
+  function copyData() {
+    if (!currentData) return;
+    navigator.clipboard.writeText(currentData).then(() => {
+      const btn = document.getElementById('btn-copy');
+      btn.textContent = '✓';
+      setTimeout(() => btn.textContent = '복사', 2000);
+    });
+  }
+</script>
+</body>
+</html>
